@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SECURE_ENCRYPTION_VALENTINE</title>
+    <style>
+        :root {
+            --pink: #ff4d6d;
+            --soft-pink: #ffb3c1;
+            --gold: #ffb703;
+            --dark: #1a0105;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background-color: var(--dark);
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Animated Background Hearts */
+        #heart-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        /* Glassmorphism UI */
+        .main-frame {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 77, 109, 0.3);
+            border-radius: 25px;
+            padding: 40px 20px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        /* The Terminal Text */
+        #terminal {
+            font-size: 0.8rem;
+            color: var(--soft-pink);
+            margin-bottom: 20px;
+            min-height: 40px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin: 10px 0;
+            color: var(--pink);
+            text-shadow: 0 0 10px var(--pink);
+            text-transform: uppercase;
+        }
+
+        /* Buttons */
+        .action-zone {
+            position: relative;
+            height: 250px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #yesBtn {
+            background: linear-gradient(45deg, var(--pink), #ff758c);
+            color: white;
+            border: none;
+            padding: 18px 45px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(255, 77, 109, 0.4);
+            z-index: 100;
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #noBtn {
+            background: transparent;
+            color: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 25px;
+            font-size: 0.9rem;
+            border-radius: 50px;
+            position: fixed;
+            cursor: pointer;
+            z-index: 50;
+        }
+
+        /* Floating Picture Circles */
+        .bubble-img {
+            position: absolute;
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            border: 2px solid var(--pink);
+            object-fit: cover;
+            animation: float 6s infinite ease-in-out;
+            opacity: 0.7;
+            z-index: 1;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(10deg); }
+        }
+
+        /* Sparkle Effect */
+        .sparkle {
+            position: fixed;
+            pointer-events: none;
+            background: var(--gold);
+            border-radius: 50%;
+            z-index: 999;
+            animation: sparkleOut 0.8s forwards;
+        }
+
+        @keyframes sparkleOut {
+            to { transform: scale(0); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="heart-canvas"></canvas>
+
+    <audio id="bgMusic" loop>
+        <source src="https://www.pagalworld.com.se/files/download/id/2384" type="audio/mpeg">
+    </audio>
+
+    <img src="https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=200" class="bubble-img" style="top: 10%; left: 5%;">
+    <img src="https://images.unsplash.com/photo-1516589174184-c68526614488?w=200" class="bubble-img" style="bottom: 15%; right: 5%; animation-delay: 2s;">
+
+    <div class="main-frame">
+        <div class="glass-card">
+            <div id="terminal">INITIALIZING LOVE_PROTOCOL...</div>
+            <h1>Will you be my Valentine?</h1>
+            
+            <div class="action-zone">
+                <button id="yesBtn" onclick="onYes()">YES, I WILL!</button>
+                <button id="noBtn" onmouseover="dodge()" onclick="dodge()">No</button>
+            </div>
+            
+            <div id="countdown" style="font-size: 0.7rem; color: var(--gold); margin-top: 20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('heart-canvas');
+        const ctx = canvas.getContext('2d');
+        const terminal = document.getElementById('terminal');
+        const music = document.getElementById('bgMusic');
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        
+        let scale = 1;
+        let dodgeCount = 0;
+
+        // --- TERMINAL MESSAGES ---
+        const messages = [
+            "SCANNING FOR BEAUTY...",
+            "BEAUTY DETECTED: 100% OVERLOAD",
+            "SEARCHING FOR VALENTINE...",
+            "ONLY ONE MATCH FOUND: YOU."
+        ];
+        let msgIdx = 0;
+        function cycleMessages() {
+            if(msgIdx < messages.length) {
+                terminal.innerText = messages[msgIdx++];
+                setTimeout(cycleMessages, 2500);
+            }
+        }
+        cycleMessages();
+
+        // --- BACKGROUND HEARTS ---
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+        window.dispatchEvent(new Event('resize'));
+
+        function drawHeart(x, y, size) {
+            ctx.fillStyle = "#ff4d6d22";
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.bezierCurveTo(x, y - 3, x - 5, y - 15, x - 25, y - 15);
+            ctx.bezierCurveTo(x - 55, y - 15, x - 55, y + 22.5, x - 55, y + 22.5);
+            ctx.bezierCurveTo(x - 55, y + 40, x - 35, y + 62, x, y + 80);
+            ctx.bezierCurveTo(x + 35, y + 62, x + 55, y + 40, x + 55, y + 22.5);
+            ctx.bezierCurveTo(x + 55, y + 22.5, x + 55, y - 15, x + 25, y - 15);
+            ctx.bezierCurveTo(x + 10, y - 15, x, y - 3, x, y);
+            ctx.fill();
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Slowly draw a heart somewhere random every frame
+            drawHeart(Math.sin(Date.now()/1000) * 100 + canvas.width/2, Math.cos(Date.now()/1000) * 50 + canvas.height/2, 20);
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // --- INTERACTION ---
+        function dodge() {
+            music.play();
+            dodgeCount++;
+            
+            // Haptics for that "Advanced" feel
+            if (navigator.vibrate) navigator.vibrate(40);
+
+            const x = Math.random() * (window.innerWidth - 80);
+            const y = Math.random() * (window.innerHeight - 40);
+            noBtn.style.left = x + 'px';
+            noBtn.style.top = y + 'px';
+
+            scale += 0.35;
+            yesBtn.style.transform = `scale(${scale})`;
+            
+            terminal.innerText = "WARNING: ACCESS DENIED TO 'NO'";
+        }
+
+        function onYes() {
+            terminal.innerText = "CORE STABILIZED. REDIRECTING...";
+            setTimeout(() => {
+                window.location.href = "https://in.pinterest.com/ideas/valentine-jeans-outfit/911401986372/";
+            }, 1200);
+        }
+
+        // Mobile touch bypass
+        noBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            dodge();
+        });
+
+        // Mouse Trail Sparkles
+        window.addEventListener('mousemove', (e) => {
+            const s = document.createElement('div');
+            s.className = 'sparkle';
+            s.style.width = s.style.height = Math.random() * 8 + 'px';
+            s.style.left = e.clientX + 'px';
+            s.style.top = e.clientY + 'px';
+            document.body.appendChild(s);
+            setTimeout(() => s.remove(), 800);
+        });
+    </script>
+</body>
+</html>
